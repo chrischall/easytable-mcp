@@ -1,13 +1,14 @@
 // chrischall/fleet-audit#84: a booking POST that times out must never be
 // re-sent by the bridge, and a failure after the POST left must be reported
 // as "outcome unknown", not as a plain failure the model retries blindly.
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { isRetrySafeOnTimeout } from '@fetchproxy/server';
 import { McpToolError } from '@chrischall/mcp-utils';
 
-const fetchSpy = vi.fn(async () => ({ status: 200, body: '', url: '' }));
+const fetchSpy = vi.fn(async (_init: Record<string, unknown>) => ({ status: 200, body: '', url: '' }));
+const transportOpts: Array<Record<string, unknown>> = [];
 vi.mock('@chrischall/mcp-utils/fetchproxy', () => ({
-  createFetchproxyTransport: () => ({
+  createFetchproxyTransport: (opts: Record<string, unknown>) => (transportOpts.push(opts), {
     fetch: fetchSpy,
     start: async () => {},
     close: async () => {},
@@ -19,6 +20,26 @@ vi.mock('@chrischall/mcp-utils/fetchproxy', () => ({
 const { createEasyTableBridge } = await import('../src/bridge-fetchproxy.js');
 const { EasyTableClient } = await import('../src/client.js');
 
+describe('bridge port (mcp-utils FETCHPROXY_DEFAULT_PORT)', () => {
+  const saved = process.env.EASYTABLE_WS_PORT;
+  afterEach(() => {
+    if (saved === undefined) delete process.env.EASYTABLE_WS_PORT;
+    else process.env.EASYTABLE_WS_PORT = saved;
+  });
+
+  it('passes no port when EASYTABLE_WS_PORT is unset, so FETCHPROXY_WS_PORT and the shared default apply', () => {
+    delete process.env.EASYTABLE_WS_PORT;
+    createEasyTableBridge('0.0.0');
+    expect(transportOpts.at(-1)!.port).toBeUndefined();
+  });
+
+  it('passes EASYTABLE_WS_PORT through when set', () => {
+    process.env.EASYTABLE_WS_PORT = '41000';
+    createEasyTableBridge('0.0.0');
+    expect(transportOpts.at(-1)!.port).toBe(41000);
+  });
+});
+
 describe('bridge timeout replay (fleet-audit#84)', () => {
   it('fetchproxy never re-sends a timed-out POST by default', () => {
     expect(isRetrySafeOnTimeout('POST')).toBe(false);
@@ -28,7 +49,7 @@ describe('bridge timeout replay (fleet-audit#84)', () => {
   it('the adapter does not opt booking POSTs into timeout retries', async () => {
     const bridge = createEasyTableBridge('0.0.0');
     await bridge.fetch({ url: 'https://book.easytable.com/user/ajax/json_booking.asp', method: 'POST', body: '{}' });
-    const init = fetchSpy.mock.calls.at(-1)![0] as Record<string, unknown>;
+    const init = fetchSpy.mock.calls.at(-1)![0];
     expect(init.method).toBe('POST');
     expect(init).not.toHaveProperty('retryOnTimeout');
   });

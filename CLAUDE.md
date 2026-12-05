@@ -72,13 +72,17 @@ TDD; every write passes `confirmWrite` (`src/tools/booking.ts`, mcp-utils'
 `requireConfirmationWithFallback` + `confirmationFromEnv`) before it routes through
 the client — the token's payload is exactly what the write submits. Tests mock the bridge (the `Bridge` interface in `client.ts`) — no
 real network. `docs/EASYTABLE-API.md` pins the reverse-engineered request/response
-shapes. Version lives once in `src/version.ts` (`x-release-please-version`).
+shapes.
 
-Env: the `bundle` script `--define`s three env reads that are inert in the
-bundle, so the fleet env lint (which scans `dist/`) sees only keys the server
-honours — `FETCHPROXY_WS_PORT` (we always pass `port`; `EASYTABLE_WS_PORT` is the
-knob) and ws's `WS_NO_BUFFER_UTIL` / `WS_NO_UTF_8_VALIDATE` (the .mcpb ships no
-`node_modules`). The honoured keys — `EASYTABLE_WS_PORT`, `EASYTABLE_DEBUG`,
-`FETCHPROXY_WS_HOST`, `FETCHPROXY_IDENTITY_DIR` — are declared (all optional) in manifest.json and
-server.json, pinned by `tests/manifest.test.ts`. Tool annotations are pinned on
-the wire by `tests/tool-annotations.test.ts`.
+Env: the `bundle` script (`mcp-utils-bundle --ws-no-native`) defines ws's
+`WS_NO_BUFFER_UTIL` / `WS_NO_UTF_8_VALIDATE` away (the .mcpb ships no
+`node_modules`). The bridge port is `EASYTABLE_WS_PORT` when set, otherwise
+`@fetchproxy/server`'s own default (`FETCHPROXY_WS_PORT`, else 37149). The
+declared keys — `EASYTABLE_WS_PORT`, `EASYTABLE_DEBUG`, `FETCHPROXY_WS_HOST`,
+`FETCHPROXY_IDENTITY_DIR` — are all optional in manifest.json and server.json,
+pinned by `tests/manifest.test.ts`. Tool annotations and `_meta.mint` hints are
+checked on the built bundle's tools/list by `tests/tool-annotations.test.ts` and
+`tests/hints.test.ts` (the mcp-utils `/test` kit).
+
+Versions, release files, the server.json description limit and packaging follow
+the fleet conventions: see `chrischall/workflows` `docs/fleet-conventions.md`.

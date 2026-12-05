@@ -1,3 +1,5 @@
+import { isRecord } from '@chrischall/mcp-utils';
+
 /**
  * easyTable's write endpoints (`/user/ajax/json_*.asp`) answer as JSONP:
  * a `callbackName(<json>)` wrapper around the real payload, because the
@@ -56,10 +58,6 @@ export function firstBookingResult(payload: unknown): BookingResult | null {
   }
   if (isRecord(payload)) return payload as BookingResult;
   return null;
-}
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
 /**

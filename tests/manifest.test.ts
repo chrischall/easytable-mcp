@@ -2,10 +2,10 @@
 // so they must use the extension's current user-facing name.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { checkManifestRoster, checkPackaging, checkReleaseFiles } from '@chrischall/mcp-utils/test';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = join(import.meta.dirname, '..');
 const manifest = JSON.parse(readFileSync(join(ROOT, 'manifest.json'), 'utf8')) as {
   tools: { name: string; description: string }[];
   server: { mcp_config: { env?: Record<string, string> } };
@@ -15,10 +15,11 @@ const serverJson = JSON.parse(readFileSync(join(ROOT, 'server.json'), 'utf8')) a
   packages: { environmentVariables?: { name: string; isRequired?: boolean }[] }[];
 };
 
-// The env keys the built server honours: EASYTABLE_WS_PORT and EASYTABLE_DEBUG
-// (ours) plus the two
-// fetchproxy hosting knobs. FETCHPROXY_WS_PORT is inert (we always pass a port)
-// and ws's WS_NO_* are defined away in the bundle script.
+// The env keys the manifests expose: EASYTABLE_WS_PORT and EASYTABLE_DEBUG
+// (ours) plus the two fetchproxy hosting knobs. FETCHPROXY_WS_PORT also works
+// (it is @fetchproxy/server's own fallback when EASYTABLE_WS_PORT is unset) but
+// EASYTABLE_WS_PORT is the documented knob; ws's WS_NO_* are defined away in
+// the bundle script.
 const HONOURED_ENV = [
   'EASYTABLE_DEBUG',
   'EASYTABLE_WS_PORT',
@@ -26,18 +27,33 @@ const HONOURED_ENV = [
   'FETCHPROXY_WS_HOST',
 ];
 
+const SERVED_TOOLS = [
+  'easytable_cancel_booking',
+  'easytable_create_booking',
+  'easytable_find_bookings',
+  'easytable_healthcheck',
+  'easytable_list_dates',
+  'easytable_list_times',
+  'easytable_list_types',
+  'easytable_modify_booking',
+];
+
+// The publish-time invariants (mcp-utils /test): package.json files/bin,
+// plugin.json mcpServers, .mcp.json launching `npx -y easytable-mcp`, the
+// server.json description limit and schema, and the manifest schema.
+describe('packaging', () => {
+  it('passes the fleet packaging checks', () => {
+    expect(checkPackaging({ root: ROOT })).toEqual([]);
+  });
+
+  it('registers every version-bearing file with release-please', () => {
+    expect(checkReleaseFiles({ root: ROOT, versionFiles: ['src/version.ts'] })).toEqual([]);
+  });
+});
+
 describe('manifest.json', () => {
   it('lists exactly the served tools', () => {
-    expect(manifest.tools.map((t) => t.name).sort()).toEqual([
-      'easytable_cancel_booking',
-      'easytable_create_booking',
-      'easytable_find_bookings',
-      'easytable_healthcheck',
-      'easytable_list_dates',
-      'easytable_list_times',
-      'easytable_list_types',
-      'easytable_modify_booking',
-    ]);
+    expect(checkManifestRoster({ root: ROOT, registered: SERVED_TOOLS })).toEqual([]);
   });
 
   it('describes the healthcheck in terms of the ContextMint Bridge', () => {

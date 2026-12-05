@@ -4,7 +4,16 @@
 //  - the confirm gate: a prompt where the client supports one, otherwise a
 //    two-phase preview + confirmToken flow (MCP_CONFIRM_MODE).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import type { TestHarnessOptions } from '@chrischall/mcp-utils/test';
+import {
+  CONFIRM_ENV_KEYS,
+  ELICIT_ACCEPT,
+  ELICIT_DECLINE,
+  callConfirmed,
+  confirmPreview,
+  restoreEnvAfterEach,
+  textOf,
+  type TestHarnessOptions,
+} from '@chrischall/mcp-utils/test';
 import { registerBookingTools } from '../src/tools/booking.js';
 import { EasyTableClient, type Bridge } from '../src/client.js';
 import { createTestHarness, parseToolResult } from './helpers.js';
@@ -41,18 +50,12 @@ function bridgeAnswering(writeBody: string) {
   return { bridge, seen };
 }
 
-const ENV_KEYS = ['MCP_CONFIRM_MODE', 'MCP_CONFIRM_TTL_SECONDS', 'MCP_CONFIRM_SECRET'] as const;
-let savedEnv: Record<string, string | undefined>;
+restoreEnvAfterEach(CONFIRM_ENV_KEYS);
 let harness: Awaited<ReturnType<typeof createTestHarness>> | undefined;
 beforeEach(() => {
-  savedEnv = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
-  for (const k of ENV_KEYS) delete process.env[k];
+  for (const k of CONFIRM_ENV_KEYS) delete process.env[k];
 });
 afterEach(async () => {
-  for (const k of ENV_KEYS) {
-    if (savedEnv[k] === undefined) delete process.env[k];
-    else process.env[k] = savedEnv[k];
-  }
   await harness?.close();
   harness = undefined;
 });
@@ -71,13 +74,13 @@ type PhaseOne = {
 
 /** Phase 1, then phase 2 with the returned token — the confirmed write on a client that cannot be prompted. */
 async function confirmedCall(bridge: Bridge, name: string, args: Record<string, unknown>) {
-  const h = await open(bridge);
-  const phaseOne = parseToolResult<PhaseOne>(await h.callTool(name, args));
-  expect(phaseOne.status).toBe('confirmation-required');
-  return parseToolResult<Record<string, unknown>>(await h.callTool(name, { ...args, confirmToken: phaseOne.confirmToken }));
+  return parseToolResult<Record<string, unknown>>(await callConfirmed(await open(bridge), name, args));
 }
 
-const text = (r: { content?: unknown }) => (r.content as Array<{ type: string; text: string }>)[0]?.text ?? '';
+/** Phase 1 on a client that cannot be prompted (asserts it stopped at confirmation-required). */
+async function previewOf(h: Awaited<ReturnType<typeof open>>, name: string, args: Record<string, unknown>) {
+  return (await confirmPreview(h, name, args)) as unknown as PhaseOne;
+}
 
 const createArgs = {
   id: '1fdfc', type: '13991', date: '2026-07-10', time: '17:15', persons: 2,
@@ -124,7 +127,7 @@ describe('booking time is validated at the schema (fleet-audit#408)', () => {
         const args = name === 'easytable_create_booking' ? createArgs : modifyArgs;
         const res = await h.client.callTool({ name, arguments: { ...args, time } });
         expect(res.isError).toBe(true);
-        expect(text(res)).not.toContain('confirmation-required');
+        expect(textOf(res)).not.toContain('confirmation-required');
         expect(seen.fetches).toBe(0);
       });
     }
@@ -132,7 +135,7 @@ describe('booking time is validated at the schema (fleet-audit#408)', () => {
 
   it('accepts a single-digit hour like 9:05', async () => {
     const h = await open(bridgeAnswering('').bridge);
-    const out = parseToolResult<PhaseOne>(await h.callTool('easytable_create_booking', { ...createArgs, time: '9:05' }));
+    const out = await previewOf(h, 'easytable_create_booking', { ...createArgs, time: '9:05' });
     expect(out.status).toBe('confirmation-required');
   });
 });
@@ -159,7 +162,7 @@ describe('modify never silently blanks fields (fleet-audit#86)', () => {
   it('accepts empty strings and names the fields that will be cleared in the preview', async () => {
     const { bridge, seen } = bridgeAnswering('');
     const h = await open(bridge);
-    const out = parseToolResult<PhaseOne>(await h.callTool('easytable_modify_booking', modifyArgs));
+    const out = await previewOf(h, 'easytable_modify_booking', modifyArgs);
     expect(out.status).toBe('confirmation-required');
     expect(out.preview.clears).toEqual(['comment', 'company']);
     expect(String(out.preview.note)).toMatch(/cleared/i);
@@ -168,9 +171,7 @@ describe('modify never silently blanks fields (fleet-audit#86)', () => {
 
   it('says nothing about clearing when every carried-over field is kept', async () => {
     const h = await open(bridgeAnswering('').bridge);
-    const out = parseToolResult<PhaseOne>(
-      await h.callTool('easytable_modify_booking', { ...modifyArgs, comment: 'Window seat', company: 'Acme' }),
-    );
+    const out = await previewOf(h, 'easytable_modify_booking', { ...modifyArgs, comment: 'Window seat', company: 'Acme' });
     expect(out.preview.clears).toEqual([]);
     expect(String(out.preview.note)).not.toMatch(/cleared/i);
   });
@@ -186,7 +187,7 @@ describe('cancel previews the booking it will cancel (fleet-audit#412)', () => {
   it('shows the matching booking row in the preview', async () => {
     const { bridge, seen } = bridgeAnswering('cb([{"Status":1}])');
     const h = await open(bridge);
-    const out = parseToolResult<PhaseOne>(await h.callTool('easytable_cancel_booking', cancelArgs));
+    const out = await previewOf(h, 'easytable_cancel_booking', cancelArgs);
     expect(out.status).toBe('confirmation-required');
     expect(out.preview.booking).toMatchObject({ bookingId: 'B1', label: expect.stringContaining('2 guests') });
     expect(seen.writes).toBe(0);
@@ -197,8 +198,8 @@ describe('cancel previews the booking it will cancel (fleet-audit#412)', () => {
     const h = await open(bridge);
     const res = await h.client.callTool({ name: 'easytable_cancel_booking', arguments: { ...cancelArgs, bookingId: 'OTHER' } });
     expect(res.isError).toBe(true);
-    expect(text(res)).toMatch(/easytable_find_bookings/);
-    expect(text(res)).not.toContain('confirmation-required');
+    expect(textOf(res)).toMatch(/easytable_find_bookings/);
+    expect(textOf(res)).not.toContain('confirmation-required');
     expect(seen.writes).toBe(0);
   });
 
@@ -236,9 +237,7 @@ describe('confirm gate — every write tool', () => {
     it(`${c.name}: phase 1 returns the preview and a token, and touches nothing`, async () => {
       const { bridge, seen } = bridgeAnswering('cb([{"Status":1}])');
       const h = await open(bridge);
-      const res = await h.callTool(c.name, c.args);
-      const out = parseToolResult<PhaseOne>(res);
-      expect(out.status).toBe('confirmation-required');
+      const out = await previewOf(h, c.name, c.args);
       expect(out.confirmToken).toEqual(expect.any(String));
       expect(out.preview).toMatchObject(c.preview);
       expect(String(out.preview.note)).toMatch(/confirmToken/);
@@ -296,31 +295,31 @@ describe('confirm gate — token and mode rules', () => {
   it('replaying a used token is refused as TOKEN_REUSED with no second write', async () => {
     const { bridge, seen } = bridgeAnswering('cb([{"Status":1}])');
     const h = await open(bridge);
-    const { confirmToken } = parseToolResult<PhaseOne>(await h.callTool('easytable_cancel_booking', cancelArgs));
+    const { confirmToken } = await previewOf(h, 'easytable_cancel_booking', cancelArgs);
     await h.callTool('easytable_cancel_booking', { ...cancelArgs, confirmToken });
     const replay = await h.callTool('easytable_cancel_booking', { ...cancelArgs, confirmToken });
     expect(replay.isError).toBe(true);
-    expect(text(replay)).toContain('TOKEN_REUSED');
+    expect(textOf(replay)).toContain('TOKEN_REUSED');
     expect(seen.writes).toBe(1);
   });
 
   it('changing an argument between the phases is refused as DRAFT_CHANGED with no write', async () => {
     const { bridge, seen } = bridgeAnswering('cb([{"Status":1}])');
     const h = await open(bridge);
-    const { confirmToken } = parseToolResult<PhaseOne>(await h.callTool('easytable_create_booking', createArgs));
+    const { confirmToken } = await previewOf(h, 'easytable_create_booking', createArgs);
     const changed = await h.callTool('easytable_create_booking', { ...createArgs, persons: 6, confirmToken });
     expect(changed.isError).toBe(true);
-    expect(text(changed)).toContain('DRAFT_CHANGED');
+    expect(textOf(changed)).toContain('DRAFT_CHANGED');
     expect(seen.fetches).toBe(0);
   });
 
   it('a token from one tool is not accepted by another', async () => {
     const { bridge, seen } = bridgeAnswering('cb([{"Status":1}])');
     const h = await open(bridge);
-    const { confirmToken } = parseToolResult<PhaseOne>(await h.callTool('easytable_create_booking', createArgs));
+    const { confirmToken } = await previewOf(h, 'easytable_create_booking', createArgs);
     const crossed = await h.callTool('easytable_cancel_booking', { ...cancelArgs, confirmToken });
     expect(crossed.isError).toBe(true);
-    expect(text(crossed)).toContain('TOKEN_INVALID');
+    expect(textOf(crossed)).toContain('TOKEN_INVALID');
     // only cancel's booking lookup (a read) ran; nothing was written
     expect(seen.fetches).toBe(seen.lookups);
     expect(seen.writes).toBe(0);
@@ -328,7 +327,7 @@ describe('confirm gate — token and mode rules', () => {
 
   it('a client that accepts the elicitation prompt gets the write', async () => {
     const { bridge, seen } = bridgeAnswering('cb([{"Status":1}])');
-    const h = await open(bridge, { elicitation: async () => ({ action: 'accept', content: { confirmed: true } }) });
+    const h = await open(bridge, ELICIT_ACCEPT);
     const out = parseToolResult<Record<string, unknown>>(await h.callTool('easytable_cancel_booking', cancelArgs));
     expect(out).toMatchObject({ action: 'cancel_booking', ok: true });
     expect(seen.writes).toBe(1);
@@ -336,7 +335,7 @@ describe('confirm gate — token and mode rules', () => {
 
   it('a client that declines the elicitation prompt gets no write', async () => {
     const { bridge, seen } = bridgeAnswering('cb([{"Status":1}])');
-    const h = await open(bridge, { elicitation: async () => ({ action: 'decline' }) });
+    const h = await open(bridge, ELICIT_DECLINE);
     await h.callTool('easytable_create_booking', createArgs);
     expect(seen.fetches).toBe(0);
   });
