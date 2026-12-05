@@ -5,7 +5,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { isRetrySafeOnTimeout } from '@fetchproxy/server';
 import { McpToolError } from '@chrischall/mcp-utils';
 
-const fetchSpy = vi.fn(async () => ({ status: 200, body: '', url: '' }));
+const fetchSpy = vi.fn(async (_init: Record<string, unknown>) => ({ status: 200, body: '', url: '' }));
 const transportOpts: Array<Record<string, unknown>> = [];
 vi.mock('@chrischall/mcp-utils/fetchproxy', () => ({
   createFetchproxyTransport: (opts: Record<string, unknown>) => (transportOpts.push(opts), {
@@ -49,7 +49,7 @@ describe('bridge timeout replay (fleet-audit#84)', () => {
   it('the adapter does not opt booking POSTs into timeout retries', async () => {
     const bridge = createEasyTableBridge('0.0.0');
     await bridge.fetch({ url: 'https://book.easytable.com/user/ajax/json_booking.asp', method: 'POST', body: '{}' });
-    const init = fetchSpy.mock.calls.at(-1)![0] as Record<string, unknown>;
+    const init = fetchSpy.mock.calls.at(-1)![0];
     expect(init.method).toBe('POST');
     expect(init).not.toHaveProperty('retryOnTimeout');
   });
