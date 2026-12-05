@@ -8,7 +8,7 @@
  * unit-tests against a fake and stays decoupled from the concrete
  * `@fetchproxy/server` transport wired up in index.ts.
  */
-import { McpToolError } from '@chrischall/mcp-utils';
+import { McpToolError, messageOf } from '@chrischall/mcp-utils';
 import {
   parseTypes,
   parseCalendar,
@@ -264,7 +264,7 @@ export class EasyTableClient {
       // reply was lost. The bridge deliberately does not re-send it; tell the
       // model to reconcile before it retries, or it double-books.
       throw new McpToolError(
-        `easyTable write to ${path} did not return a response — the outcome is unknown (${err instanceof Error ? err.message : String(err)}).`,
+        `easyTable write to ${path} did not return a response — the outcome is unknown (${messageOf(err)}).`,
         {
           hint: 'The booking change may already have gone through. Run easytable_find_bookings with the guest mobile to check before retrying; do not re-submit blindly.',
           cause: err,

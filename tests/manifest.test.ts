@@ -15,10 +15,11 @@ const serverJson = JSON.parse(readFileSync(join(ROOT, 'server.json'), 'utf8')) a
   packages: { environmentVariables?: { name: string; isRequired?: boolean }[] }[];
 };
 
-// The env keys the built server honours: EASYTABLE_WS_PORT and EASYTABLE_DEBUG
-// (ours) plus the two
-// fetchproxy hosting knobs. FETCHPROXY_WS_PORT is inert (we always pass a port)
-// and ws's WS_NO_* are defined away in the bundle script.
+// The env keys the manifests expose: EASYTABLE_WS_PORT and EASYTABLE_DEBUG
+// (ours) plus the two fetchproxy hosting knobs. FETCHPROXY_WS_PORT also works
+// (it is @fetchproxy/server's own fallback when EASYTABLE_WS_PORT is unset) but
+// EASYTABLE_WS_PORT is the documented knob; ws's WS_NO_* are defined away in
+// the bundle script.
 const HONOURED_ENV = [
   'EASYTABLE_DEBUG',
   'EASYTABLE_WS_PORT',

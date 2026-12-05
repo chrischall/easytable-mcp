@@ -15,8 +15,6 @@ import { readPortEnv } from '@chrischall/mcp-utils';
 import type { Bridge, BridgeResponse } from './client.js';
 import { TURNSTILE_SELECTOR_NAME } from './client.js';
 
-const DEFAULT_PORT = 37_149;
-
 export interface EasyTableBridge extends Bridge {
   start(): Promise<void>;
   close(): Promise<void>;
@@ -26,9 +24,10 @@ export interface EasyTableBridge extends Bridge {
 }
 
 export function createEasyTableBridge(version: string): EasyTableBridge {
-  const port = readPortEnv('EASYTABLE_WS_PORT', DEFAULT_PORT);
   const transport = createFetchproxyTransport<FetchproxyTransport>({
-    port,
+    // Undefined when unset, so @fetchproxy/server's own default applies
+    // (FETCHPROXY_WS_PORT, else FETCHPROXY_DEFAULT_PORT 37149).
+    port: readPortEnv('EASYTABLE_WS_PORT'),
     serverName: 'easytable-mcp',
     version,
     // Subdomains of easytable.com (book.*) match automatically.
