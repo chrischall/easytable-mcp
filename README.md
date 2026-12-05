@@ -45,22 +45,20 @@ single-use, and a changed argument invalidates it.
 
 ## Setup
 
-1. Install the ContextMint Bridge browser extension from its
-   [releases](https://github.com/nullnet-app/contextmint-bridge/releases):
-   in Chrome, unzip the `contextmint-bridge-chrome-*.zip` asset and load it
-   unpacked (`chrome://extensions` → Developer mode → Load unpacked); in
-   Safari, it ships inside the ContextMint app, which has no public download
-   link yet, so use Chrome for now. ContextMint Bridge is the fetchproxy browser extension under its
-   new name, from the same maintainer — fetchproxy's own
-   [README](https://github.com/chrischall/fetchproxy#extension) points to it.
-   Its source is public at
-   [nullnet-app/contextmint-bridge](https://github.com/nullnet-app/contextmint-bridge):
-   build it yourself, or check a release zip against the `.sha256` file
-   published beside it
+1. Install the ContextMint Bridge browser extension: from the Chrome Web Store
+   or, for Safari, the App Store (both list it as ContextMint Bridge); or load
+   the Chrome zip from its
+   [releases](https://github.com/nullnet-app/contextmint-bridge/releases)
+   unpacked (`chrome://extensions` → Developer mode → Load unpacked), checking
+   it first against the `.sha256` file published beside it
    (`shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`).
+   ContextMint Bridge is the fetchproxy browser extension under its new name,
+   from the same maintainer; its source is public at
+   [nullnet-app/contextmint-bridge](https://github.com/nullnet-app/contextmint-bridge).
 2. Open a booking widget in Chrome: `https://book.easytable.com/book/?id=<id>`
    and let it finish loading.
-3. The first tool call prints a one-time pair code to approve in ContextMint Bridge.
+3. The first tool call prints a one-time 8-digit pair code (`NNNN-NNNN`); check it
+   matches the extension popup and approve it in ContextMint Bridge.
 
 `create` and `modify` additionally read the widget's Cloudflare Turnstile token
 from the loaded confirm step, so a booking-widget tab must be open when you
