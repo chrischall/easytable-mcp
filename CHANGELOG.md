@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.1](https://github.com/chrischall/easytable-mcp/compare/v1.3.0...v1.3.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* adopt mcp-utils 3.13 shared kit (brief view, mint hints, bridge port) ([#163](https://github.com/chrischall/easytable-mcp/issues/163)) ([ece4b6c](https://github.com/chrischall/easytable-mcp/commit/ece4b6c664b19d61ca3f5bdfb3a542e5aa2821b1))
+* **deps:** Bump @chrischall/mcp-utils ([#156](https://github.com/chrischall/easytable-mcp/issues/156)) ([2f02b2a](https://github.com/chrischall/easytable-mcp/commit/2f02b2a6d825ab15f819a6fcd9e87be112d859ec))
+* **deps:** Bump node-html-parser ([#153](https://github.com/chrischall/easytable-mcp/issues/153)) ([074c371](https://github.com/chrischall/easytable-mcp/commit/074c3715c874fd1ef90413123bc4851880d04818))
+* **deps:** Bump the production-dependencies group with 3 updates ([#155](https://github.com/chrischall/easytable-mcp/issues/155)) ([e935346](https://github.com/chrischall/easytable-mcp/commit/e935346c6a81d2b80d03cad5a76b11de38a6a773))
+* **deps:** Bump the production-dependencies group with 3 updates ([#164](https://github.com/chrischall/easytable-mcp/issues/164)) ([5036915](https://github.com/chrischall/easytable-mcp/commit/503691518bd5b886ffb03e5cdd4fa7a1b53deef6))
+* **deps:** Bump the security group across 1 directory with 2 updates ([#160](https://github.com/chrischall/easytable-mcp/issues/160)) ([7763392](https://github.com/chrischall/easytable-mcp/commit/7763392392821e658b34df24f1fd0638857a1e26))
+
 ## [1.3.0](https://github.com/chrischall/easytable-mcp/compare/v1.2.9...v1.3.0) (2026-11-04)
 
 
