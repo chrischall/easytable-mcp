@@ -45,11 +45,11 @@ single-use, and a changed argument invalidates it.
 
 ## Setup
 
-1. Install the ContextMint Bridge browser extension: from the Chrome Web Store
-   or, for Safari, the App Store (both list it as ContextMint Bridge); or load
-   the Chrome zip from its
+1. Install the ContextMint Bridge browser extension. Its Chrome Web Store and
+   App Store listings (both as ContextMint Bridge) aren't public yet, so until
+   they are, load the Chrome zip from its
    [releases](https://github.com/nullnet-app/contextmint-bridge/releases)
-   unpacked (`chrome://extensions` → Developer mode → Load unpacked), checking
+   unpacked (for Safari, follow the bridge repo's README) (`chrome://extensions` → Developer mode → Load unpacked), checking
    it first against the `.sha256` file published beside it
    (`shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`).
    ContextMint Bridge is the fetchproxy browser extension under its new name,
