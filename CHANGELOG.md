@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.3.2](https://github.com/chrischall/easytable-mcp/compare/v1.3.1...v1.3.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** bump @chrischall/mcp-utils to 3.17.1 ([#173](https://github.com/chrischall/easytable-mcp/issues/173)) ([9e98cb7](https://github.com/chrischall/easytable-mcp/commit/9e98cb7d70e997889811532d607577698a736f2e))
+* **deps:** bump the MCP SDK to 2.6.0 ([#174](https://github.com/chrischall/easytable-mcp/issues/174)) ([7067f8b](https://github.com/chrischall/easytable-mcp/commit/7067f8b259468462164fc45964c2532d03d2d304))
+
+
+### Documentation
+
+* **readme:** say the ContextMint Bridge store listings aren't public yet ([#172](https://github.com/chrischall/easytable-mcp/issues/172)) ([4f606bc](https://github.com/chrischall/easytable-mcp/commit/4f606bcc814666671728d33937dd7833f3cfc0ba))
+* **skills:** regenerate the setup section(s) of SKILL.md ([#168](https://github.com/chrischall/easytable-mcp/issues/168)) ([6e1f058](https://github.com/chrischall/easytable-mcp/commit/6e1f05860ed115fe178dedf10b10d0222aa74fde))
+
 ## [1.3.1](https://github.com/chrischall/easytable-mcp/compare/v1.3.0...v1.3.1) (2026-12-17)
 
 
