@@ -42,7 +42,7 @@
     "typecheck": "tsc -p tsconfig.test.json"
   },
   "dependencies": {
-    "@chrischall/mcp-utils": "^3.13.0",
+    "@chrischall/mcp-utils": "^3.17.1",
     "@fetchproxy/server": "^3.6.2",
     "@modelcontextprotocol/server": "^2.4.0",
     "node-html-parser": "^9.0.0",
